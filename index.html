@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HumanaMente Psi — Agenda de Sublocação</title>
+<style>
+  :root{
+    --bg:#FBFAFD;
+    --surface:#FFFFFF;
+    --text:#413E58;
+    --muted:#8B87A3;
+    --line:#EDEAF4;
+    --lav:#A99BE8;
+    --lav-soft:#EFEBFC;
+    --mint:#9FD3C1;
+    --mint-soft:#EAF7F2;
+    --peach:#F3C3A5;
+    --peach-soft:#FDF0E8;
+    --wa:#25D366;
+    --shadow:0 6px 24px rgba(105,95,160,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+  body{background:var(--bg);color:var(--text);padding-bottom:120px}
+
+  /* ---------- Header ---------- */
+  header{
+    background:linear-gradient(135deg,#EFEBFC 0%,#EAF7F2 55%,#FDF0E8 100%);
+    padding:28px 20px 22px;text-align:center;border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .admin-btn{
+    position:absolute;top:16px;right:16px;background:rgba(255,255,255,.8);
+    border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.76rem;
+    font-weight:600;color:var(--muted);cursor:pointer;transition:.15s;
+  }
+  .admin-btn:hover{border-color:var(--lav);color:#5B54A8}
+  .logo{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    font-size:1.6rem;font-weight:700;letter-spacing:-.5px;color:#5B54A8;
+  }
+  .logo .dot{width:12px;height:12px;border-radius:50%;background:var(--lav)}
+  .logo .dot.mint{background:var(--mint)}
+  .logo .dot.peach{background:var(--peach)}
+  .tagline{margin-top:6px;color:var(--muted);font-size:.9rem}
+  .address{
+    margin-top:12px;display:inline-flex;align-items:center;gap:6px;
+    background:rgba(255,255,255,.75);border:1px solid var(--line);
+    padding:7px 14px;border-radius:999px;font-size:.82rem;color:#6C6890;
+  }
+
+  /* ---------- Room tabs ---------- */
+  .rooms{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:20px 16px 4px}
+  .room-tab{
+    border:2px solid transparent;background:var(--surface);color:var(--muted);
+    padding:10px 20px;border-radius:14px;font-size:.92rem;font-weight:600;
+    cursor:pointer;transition:.2s;box-shadow:var(--shadow);
+  }
+  .room-tab small{display:block;font-weight:500;font-size:.7rem;opacity:.8}
+  .room-tab.active[data-room="01"]{border-color:var(--lav);background:var(--lav-soft);color:#5B54A8}
+  .room-tab.active[data-room="02"]{border-color:var(--mint);background:var(--mint-soft);color:#3E8A72}
+  .room-tab.active[data-room="03"]{border-color:var(--peach);background:var(--peach-soft);color:#B5714A}
+
+  /* ---------- Legend ---------- */
+  .legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px 16px 0;font-size:.78rem;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .swatch{width:14px;height:14px;border-radius:5px;border:1px solid var(--line)}
+  .swatch.free{background:var(--mint-soft);border-color:var(--mint)}
+  .swatch.busy{background:#F2F0F8;border-color:#DAD5EC}
+  .swatch.fixo{background:#EFEBFC;border-color:#A99BE8}
+  .swatch.avulso{background:#FFF7DC;border-color:#F0CE62}
+  .swatch.repo{background:#E9F2FD;border-color:#8FBEF2}
+  .legend .leg-title{font-weight:700;color:#6C6890}
+  .legend.mods{padding-top:6px}
+
+  /* ---------- Grid ---------- */
+  .grid-wrap{margin:16px auto 0;max-width:920px;padding:0 16px;overflow-x:auto}
+  .grid{
+    display:grid;grid-template-columns:64px repeat(6,minmax(108px,1fr));
+    gap:6px;min-width:760px;
+  }
+  .cell{
+    background:var(--surface);border-radius:12px;min-height:56px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:.74rem;text-align:center;padding:6px 4px;border:1.5px solid var(--line);
+    position:relative;
+  }
+  .cell.head{
+    background:transparent;border:none;min-height:36px;font-weight:700;
+    font-size:.76rem;letter-spacing:.4px;color:#6C6890;text-transform:uppercase;
+  }
+  .cell.head.today{color:#5B54A8}
+  .cell.head.today::after{
+    content:'hoje';display:block;font-size:.6rem;font-weight:600;
+    background:var(--lav-soft);color:#5B54A8;border-radius:999px;padding:1px 8px;margin-top:2px;
+  }
+  .cell.time{
+    background:transparent;border:none;font-weight:700;color:#A29EBB;font-size:.8rem;
+    justify-content:center;
+  }
+  .cell.empty{background:#FCFBFE;border-color:#F3F1F9}
+
+  .cell.busy{background:#F2F0F8;border-color:#E4E0F1;cursor:default}
+  .cell.busy .name{
+    font-weight:600;color:#7A7599;font-size:.72rem;line-height:1.25;
+    max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+  .cell.busy .status{font-size:.6rem;color:#AAA6C2;margin-top:2px;letter-spacing:.3px}
+  /* cores das modalidades */
+  .cell.busy.mod-fixo{background:#EFEBFC;border-color:#CFC4F5}
+  .cell.busy.mod-fixo .name{color:#5B54A8}
+  .cell.busy.mod-fixo .status{color:#9B90D8}
+  .cell.busy.mod-avulso{background:#FFF9E6;border-color:#F5DE9A}
+  .cell.busy.mod-avulso .name{color:#8A6D0B}
+  .cell.busy.mod-avulso .status{color:#C4A64B}
+  .cell.busy.mod-repo{background:#ECF4FE;border-color:#B9D4F7}
+  .cell.busy.mod-repo .name{color:#2F66B0}
+  .cell.busy.mod-repo .status{color:#7BA7DD}
+
+  .cell.free{
+    background:var(--mint-soft);border-color:#CFEBE1;cursor:pointer;
+    color:#3E8A72;font-weight:600;transition:.15s;
+  }
+  .cell.free:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(90,180,155,.22);border-color:var(--mint)}
+  .cell.free .status{font-size:.68rem}
+  .cell.free.selected{
+    background:#D9F2E9;border-color:#3EA98A;color:#26765F;
+    box-shadow:0 0 0 3px rgba(62,169,138,.18);
+  }
+  .cell.free.selected .status::before{content:'✓ ';font-weight:700}
+
+  /* ---------- Action bar ---------- */
+  .action-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(105,95,160,.12);
+    padding:12px 16px 16px;transform:translateY(110%);transition:.28s ease;
+  }
+  .action-bar.show{transform:translateY(0)}
+  .action-inner{max-width:920px;margin:0 auto}
+  .sel-title{font-size:.78rem;color:var(--muted);font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .sel-title button{background:none;border:none;color:#C48B9E;font-size:.72rem;cursor:pointer;font-weight:600}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;max-height:64px;overflow-y:auto}
+  .chip{
+    background:var(--mint-soft);border:1px solid #CFEBE1;color:#3E8A72;
+    font-size:.7rem;font-weight:600;padding:4px 10px;border-radius:999px;
+    display:inline-flex;gap:6px;align-items:center;
+  }
+  .chip b{font-weight:700}
+  .chip .x{cursor:pointer;opacity:.6}
+  .chip .x:hover{opacity:1}
+  .type-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .type-row .label{font-size:.75rem;color:var(--muted);font-weight:600;margin-right:2px}
+  .type-opt{position:relative}
+  .type-opt input{position:absolute;opacity:0;pointer-events:none}
+  .type-opt label{
+    display:inline-block;padding:7px 16px;border-radius:999px;font-size:.76rem;font-weight:600;
+    background:#F4F2FA;color:var(--muted);cursor:pointer;border:1.5px solid transparent;transition:.15s;
+  }
+  .type-opt input:checked + label{background:var(--lav-soft);border-color:var(--lav);color:#5B54A8}
+  #mAvulso:checked + label{background:#FFF7DC;border-color:#F0CE62;color:#8A6D0B}
+  #mRepo:checked + label{background:#E9F2FD;border-color:#8FBEF2;color:#2F66B0}
+  #mNone:checked + label{background:#F4F2FA;border-color:#DAD5EC;color:var(--muted)}
+  .type-row.disabled{opacity:.4;pointer-events:none}
+  .wa-btn{
+    width:100%;border:none;background:var(--wa);color:#fff;font-size:.95rem;font-weight:700;
+    padding:14px;border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
+    transition:.15s;box-shadow:0 8px 20px rgba(37,211,102,.3);
+  }
+  .wa-btn:hover{background:#1FBE5B;transform:translateY(-1px)}
+  .wa-btn:active{transform:translateY(0)}
+  .hint{font-size:.7rem;color:var(--muted);text-align:center;margin-top:7px}
+
+  .toast{
+    position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-80px);
+    background:#5B54A8;color:#fff;padding:11px 22px;border-radius:12px;font-size:.84rem;font-weight:600;
+    box-shadow:var(--shadow);transition:.3s;z-index:99;opacity:0;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+  /* ---------- Admin ---------- */
+  .admin-bar{max-width:920px;margin:14px auto 0;padding:0 16px;display:none}
+  .admin-bar.show{display:block}
+  .admin-bar .inner{
+    background:var(--lav-soft);border:1.5px dashed var(--lav);border-radius:14px;
+    padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;font-size:.78rem;color:#5B54A8;font-weight:600;
+  }
+  .admin-bar .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .admin-bar button{
+    border:1px solid var(--lav);background:#fff;color:#5B54A8;border-radius:999px;
+    padding:5px 14px;font-size:.72rem;font-weight:700;cursor:pointer;transition:.15s;
+  }
+  .admin-bar button:hover{background:var(--lav);color:#fff}
+  body.admin .cell.free{border-style:dashed}
+  body.admin .cell.busy{cursor:pointer}
+  body.admin .cell.free:hover, body.admin .cell.busy:hover{
+    box-shadow:0 0 0 3px rgba(169,155,232,.3);border-color:var(--lav);
+  }
+  .overlay{
+    position:fixed;inset:0;background:rgba(65,62,88,.45);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .overlay.show{display:flex}
+  .modal{
+    background:#fff;border-radius:20px;width:100%;max-width:400px;padding:24px;
+    box-shadow:0 24px 60px rgba(65,62,88,.3);
+  }
+  .modal h3{font-size:1.02rem;margin-bottom:4px;color:#5B54A8}
+  .modal .sub{font-size:.78rem;color:var(--muted);margin-bottom:14px}
+  .modal .field{display:block;font-size:.74rem;font-weight:700;color:var(--muted);margin:14px 0 6px}
+  .modal input[type=password],.modal input[type=text]{
+    width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;
+    font-size:.9rem;outline:none;background:#FCFBFE;
+  }
+  .modal input:focus{border-color:var(--lav);background:#fff}
+  .modal .err{color:#D4738F;font-size:.76rem;margin-top:10px;display:none;font-weight:600}
+  .modal .err.show{display:block}
+  .modal .actions{display:flex;gap:10px;margin-top:20px}
+  .modal .actions button{
+    flex:1;border:none;border-radius:12px;padding:11px;font-size:.85rem;font-weight:700;
+    cursor:pointer;transition:.15s;
+  }
+  .btn-ghost{background:#F4F2FA;color:var(--muted)}
+  .btn-primary{background:var(--lav);color:#fff}
+  .btn-primary:hover{background:#9385DC}
+  .btn-danger{background:#FDECF0;color:#D4738F;flex:0 0 auto !important;padding:11px 16px !important}
+  .modal .actions button:hover{filter:brightness(.97)}
+
+  footer{text-align:center;color:var(--muted);font-size:.74rem;padding:26px 16px 10px}
+  @media(max-width:600px){
+    .logo{font-size:1.3rem}
+    .grid{grid-template-columns:52px repeat(6,minmax(96px,1fr));min-width:680px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="admin-btn" onclick="openLogin()">🔐 Admin</button>
+  <div class="logo">HumanaMente <span class="dot"></span><span class="dot mint"></span><span class="dot peach"></span> Psi</div>
+  <div class="tagline">Agenda de sublocação de consultórios</div>
+  <div class="address">📍 Avenida das Américas, 1155 — Barra Space Center — Barra da Tijuca — RJ</div>
+</header>
+
+<div class="rooms" id="rooms"></div>
+
+<div class="admin-bar" id="adminBar">
+  <div class="inner">
+    <span>🛠️ Modo administrador — clique em qualquer horário para editar</span>
+    <div class="actions">
+      <button onclick="restoreOriginal()">Restaurar agenda original</button>
+      <button onclick="exitAdmin()">Sair</button>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <span><i class="swatch free"></i> Disponível para sublocação</span>
+  <span><i class="swatch busy"></i> Ocupado — profissional responsável</span>
+</div>
+<div class="legend mods">
+  <span class="leg-title">Modalidade do agendamento:</span>
+  <span><i class="swatch fixo"></i> Horário fixo</span>
+  <span><i class="swatch avulso"></i> Horário avulso</span>
+  <span><i class="swatch repo"></i> Horário de reposição</span>
+</div>
+
+<div class="grid-wrap">
+  <div class="grid" id="grid"></div>
+</div>
+
+<footer>HumanaMente Psi · Barra Space Center · Solicitações via WhatsApp</footer>
+
+<div class="action-bar" id="actionBar">
+  <div class="action-inner">
+    <div class="sel-title">
+      <span id="selCount">0 horário(s) selecionado(s)</span>
+      <button onclick="clearSelection()">limpar seleção</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="type-row">
+      <span class="label">Tipo:</span>
+      <div class="type-opt"><input type="radio" name="tipo" id="tFixo" value="FIXO"><label for="tFixo">Fixo</label></div>
+      <div class="type-opt"><input type="radio" name="tipo" id="tAvulso" value="AVULSO"><label for="tAvulso">Avulso</label></div>
+      <div class="type-opt"><input type="radio" name="tipo" id="tRepo" value="REPOSIÇÃO"><label for="tRepo">Reposição</label></div>
+    </div>
+    <button class="wa-btn" onclick="sendWhatsApp()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.5 14.1c-.2.6-1.2 1.2-1.7 1.2-.4 0-1 .1-3.3-.9-2.8-1.2-4.5-4.1-4.7-4.3-.1-.2-1.1-1.5-1.1-2.8s.7-2 .9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2 1.3 2.3 1.4.2 0 .4 0 .5-.2l.7-.9c.2-.2.3-.2.6-.1l1.9.9c.3.1.5.2.5.4.1.1.1.7-.1 1.3z"/></svg>
+      Solicitar via WhatsApp
+    </button>
+    <div class="hint">Você será direcionado ao WhatsApp com a mensagem pronta — 21 98754-0264</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal: login administrador -->
+<div class="overlay" id="loginOverlay">
+  <div class="modal">
+    <h3>🔐 Área do administrador</h3>
+    <div class="sub">Digite a senha para editar a agenda</div>
+    <input type="password" id="adminPass" placeholder="Senha" autocomplete="current-password"
+           onkeydown="if(event.key==='Enter')login()">
+    <div class="err" id="loginErr">Senha incorreta. Tente novamente.</div>
+    <div class="actions">
+      <button class="btn-ghost" onclick="closeOverlay('loginOverlay')">Cancelar</button>
+      <button class="btn-primary" onclick="login()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: editar horário -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <h3 id="editTitle">Editar horário</h3>
+    <div class="sub" id="editSub"></div>
+    <label class="field">Situação</label>
+    <div class="type-row" style="margin-bottom:0">
+      <div class="type-opt"><input type="radio" name="sit" id="sitFree" onchange="onSitChange(false)"><label for="sitFree">Disponível</label></div>
+      <div class="type-opt"><input type="radio" name="sit" id="sitBusy" onchange="onSitChange(true)" checked><label for="sitBusy">Ocupado</label></div>
+    </div>
+    <label class="field" for="proName">Nome da profissional</label>
+    <input type="text" id="proName" placeholder="Ex.: BRUNA PSI (deixe vazio para só 'Ocupado')">
+    <label class="field">Modalidade do agendamento</label>
+    <div class="type-row" style="margin-bottom:0" id="modRow">
+      <div class="type-opt"><input type="radio" name="mod" id="mNone" value="" checked><label for="mNone">Sem</label></div>
+      <div class="type-opt"><input type="radio" name="mod" id="mFixo" value="fixo"><label for="mFixo">Fixo</label></div>
+      <div class="type-opt"><input type="radio" name="mod" id="mAvulso" value="avulso"><label for="mAvulso">Avulso</label></div>
+      <div class="type-opt"><input type="radio" name="mod" id="mRepo" value="repo"><label for="mRepo">Reposição</label></div>
+    </div>
+    <div class="actions">
+      <button class="btn-ghost" onclick="closeOverlay('editOverlay')">Cancelar</button>
+      <button class="btn-danger" onclick="deleteSlot()">Liberar</button>
+      <button class="btn-primary" onclick="saveSlot()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ DADOS DA AGENDA (transcrição do arquivo HumanaMente.html) ============ */
+/* status: null = ocupado sem nome | string = nome da profissional | vazio = disponível */
+
+const HOURS = [7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+const DAYS = [
+  {key:'seg', label:'Segunda'},
+  {key:'ter', label:'Terça'},
+  {key:'qua', label:'Quarta'},
+  {key:'qui', label:'Quinta'},
+  {key:'sex', label:'Sexta'},
+  {key:'sab', label:'Sábado'}
+];
+
+// "X" = célula marcada como ocupada na planilha original
+const X = null;
+
+const ROOMS = [
+  {
+    id:'01', name:'Consultório 01', color:'lav',
+    busy:{
+      seg:{13:X,14:X,15:X,16:X,17:X,18:X,19:X,20:X},
+      ter:{7:X,8:X,9:X,10:X,11:X,12:X,13:X,14:X,15:X,16:X,17:X,18:X,19:'ELOY PSI',20:X},
+      qua:{16:'THAIS PSI',17:'THAIS PSI'},
+      qui:{7:X,8:X,9:X,10:X,11:X,12:X,13:X,14:X,15:X,16:X,17:X,18:X,19:X,20:X},
+      sex:{7:X,8:X,9:X,10:X,11:X,12:X,13:X,14:X,15:X,16:X,17:X,18:X,19:X,20:X},
+      sab:{}
+    }
+  },
+  {
+    id:'02', name:'Consultório 02', color:'mint',
+    busy:{
+      seg:{17:'LETÍCIA PSI',18:'LETÍCIA PSI'},
+      ter:{9:'BRUNA PSI',10:'BRUNA PSI',11:'BRUNA PSI',12:'THEO',18:'ELOY PSI'},
+      qua:{7:'THEO'},
+      qui:{12:'MICHELE NUT',17:'BRUNA PSI'},
+      sex:{10:'EVELYN PSI',11:'EVELYN PSI'},
+      sab:{}
+    }
+  },
+  {
+    id:'03', name:'Consultório 03', color:'peach',
+    busy:{
+      seg:{10:'BARBARA PSI',14:'ADRIANA PSI',15:'FATIMA PSI',16:'FATIMA PSI',18:'ELOY PSI',19:'GIOVANA PSI'},
+      ter:{10:'Dr GUILHERME',14:'FERNANDA PSI',17:'GIOVANNA PSI',18:'VIVIANE PSI'},
+      qua:{8:'MICHELE NUT',11:'ISABELA PSI',17:'CECÍLIA PSI'},
+      qui:{10:'BRUNA PSI',11:'BRUNA PSI',14:'CLAUDIA PSI',18:'BARBARA PSI'},
+      sex:{9:'CECÍLIA PSI',10:'CECÍLIA PSI',11:'CECÍLIA PSI'},
+      sab:{8:'MICHELE NUT'}
+    }
+  }
+];
+
+const WHATSAPP = '5521987540264';
+const SPACE = 'HumanaMente Psi';
+const ADDRESS = 'Avenida das Américas, 1155 - Barra Space Center - Barra da Tijuca - RJ';
+
+/* modalidades de agendamento e suas cores */
+const MODS = {
+  fixo:  {label:'Horário fixo'},
+  avulso:{label:'Horário avulso'},
+  repo:  {label:'Horário de reposição'}
+};
+
+/* ============ ADMINISTRAÇÃO ============ */
+const ADMIN_SENHA = 'humanamente';   // ⚠️ altere aqui a senha do administrador
+const STORAGE_KEY = 'humanamente_agenda_v1';
+
+// cópia da agenda original (para restauração)
+const ORIGINAL = JSON.parse(JSON.stringify(ROOMS.map(r => ({id: r.id, busy: r.busy}))));
+ROOMS.forEach(r => r.mods = {}); // modalidades começam vazias
+
+let adminAuthed = false;
+let adminMode = false;
+let editing = null; // {dayKey, hour}
+
+function persist(){
+  try{
+    localStorage.setItem(STORAGE_KEY,
+      JSON.stringify(ROOMS.map(r => ({id: r.id, busy: r.busy, mods: r.mods || {}}))));
+  }catch(e){ /* modo privado/arquivo: alterações valem só nesta sessão */ }
+}
+
+function loadStored(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const stored = JSON.parse(raw);
+    for(const s of stored){
+      const room = ROOMS.find(r => r.id === s.id);
+      if(room){
+        room.busy = s.busy;
+        room.mods = s.mods || {};
+      }
+    }
+  }catch(e){ /* ignora dados corrompidos */ }
+}
+
+function restoreOriginal(){
+  if(!confirm('Restaurar a agenda exatamente como no arquivo original? As edições feitas serão perdidas.')) return;
+  for(const o of ORIGINAL){
+    const room = ROOMS.find(r => r.id === o.id);
+    room.busy = JSON.parse(JSON.stringify(o.busy));
+    room.mods = {};
+  }
+  persist();
+  renderGrid();
+  toast('Agenda original restaurada');
+}
+
+function openLogin(){
+  if(adminAuthed){ exitAdmin(); return; }
+  document.getElementById('adminPass').value = '';
+  document.getElementById('loginErr').classList.remove('show');
+  document.getElementById('loginOverlay').classList.add('show');
+  setTimeout(()=>document.getElementById('adminPass').focus(), 100);
+}
+
+function closeOverlay(id){ document.getElementById(id).classList.remove('show'); }
+
+function login(){
+  const pass = document.getElementById('adminPass').value;
+  if(pass === ADMIN_SENHA){
+    adminAuthed = true;
+    adminMode = true;
+    closeOverlay('loginOverlay');
+    document.body.classList.add('admin');
+    document.getElementById('adminBar').classList.add('show');
+    document.querySelector('.admin-btn').textContent = '🔐 Sair do admin';
+    toast('Modo administrador ativo — clique em um horário para editar');
+  } else {
+    document.getElementById('loginErr').classList.add('show');
+    document.getElementById('adminPass').select();
+  }
+}
+
+function exitAdmin(){
+  adminAuthed = false;
+  adminMode = false;
+  document.body.classList.remove('admin');
+  document.getElementById('adminBar').classList.remove('show');
+  document.querySelector('.admin-btn').textContent = '🔐 Admin';
+  closeOverlay('editOverlay');
+  toast('Modo administrador encerrado');
+}
+
+function onCellClick(key, dayKey, hour){
+  if(adminMode){ openEditor(dayKey, hour); return; }
+  if(key) toggle(key);
+}
+
+function openEditor(dayKey, hour){
+  editing = {dayKey, hour};
+  const day = DAYS.find(d => d.key === dayKey);
+  document.getElementById('editTitle').textContent = `Editar horário — ${hour}h`;
+  document.getElementById('editSub').textContent =
+    `${currentRoom.name} · ${day.label}`;
+
+  const busyMap = currentRoom.busy[dayKey] || {};
+  const isBusy = Object.prototype.hasOwnProperty.call(busyMap, hour);
+  const name = isBusy ? (busyMap[hour] ?? '') : '';
+  const mod = (currentRoom.mods?.[dayKey] || {})[hour] || '';
+
+  document.getElementById('sitBusy').checked = isBusy;
+  document.getElementById('sitFree').checked = !isBusy;
+  document.getElementById('proName').value = name;
+  const modInput = document.querySelector(`input[name="mod"][value="${mod}"]`);
+  (modInput || document.getElementById('mNone')).checked = true;
+  onSitChange(isBusy);
+
+  document.getElementById('editOverlay').classList.add('show');
+}
+
+function onSitChange(isBusy){
+  const input = document.getElementById('proName');
+  input.disabled = !isBusy;
+  input.style.opacity = isBusy ? 1 : .45;
+  if(!isBusy) input.value = '';
+  document.getElementById('modRow').classList.toggle('disabled', !isBusy);
+}
+
+function saveSlot(){
+  if(!editing) return;
+  const {dayKey, hour} = editing;
+  const isBusy = document.getElementById('sitBusy').checked;
+  if(!currentRoom.busy[dayKey]) currentRoom.busy[dayKey] = {};
+  if(!currentRoom.mods) currentRoom.mods = {};
+  if(!currentRoom.mods[dayKey]) currentRoom.mods[dayKey] = {};
+
+  if(isBusy){
+    const name = document.getElementById('proName').value.trim().toUpperCase();
+    currentRoom.busy[dayKey][hour] = name || null;
+    const mod = document.querySelector('input[name="mod"]:checked')?.value || '';
+    if(mod) currentRoom.mods[dayKey][hour] = mod;
+    else delete currentRoom.mods[dayKey][hour];
+  } else {
+    delete currentRoom.busy[dayKey][hour];
+    delete currentRoom.mods[dayKey][hour];
+  }
+  persist();
+  renderGrid();
+  closeOverlay('editOverlay');
+  toast('Horário atualizado ✓');
+}
+
+function deleteSlot(){
+  if(!editing) return;
+  const {dayKey, hour} = editing;
+  delete currentRoom.busy[dayKey][hour];
+  if(currentRoom.mods?.[dayKey]) delete currentRoom.mods[dayKey][hour];
+  persist();
+  renderGrid();
+  closeOverlay('editOverlay');
+  toast('Horário liberado ✓');
+}
+
+let currentRoom = ROOMS[0];
+const selection = new Map(); // key -> {roomId, dayKey, hour}
+
+/* ============ RENDER ============ */
+function renderRoomTabs(){
+  const el = document.getElementById('rooms');
+  el.innerHTML = ROOMS.map(r => `
+    <button class="room-tab ${r===currentRoom?'active':''}" data-room="${r.id}" onclick="selectRoom('${r.id}')">
+      ${r.name}<small>consultório</small>
+    </button>`).join('');
+}
+
+function selectRoom(id){
+  currentRoom = ROOMS.find(r => r.id === id);
+  renderRoomTabs();
+  renderGrid();
+}
+
+function todayKey(){
+  const d = new Date().getDay(); // 0=dom
+  return ['','seg','ter','qua','qui','sex','sab'][d] || '';
+}
+
+function renderGrid(){
+  const g = document.getElementById('grid');
+  const today = todayKey();
+  let html = `<div class="cell head"></div>`;
+  html += DAYS.map(d => `<div class="cell head ${d.key===today?'today':''}">${d.label}</div>`).join('');
+
+  for(const h of HOURS){
+    html += `<div class="cell time">${String(h).padStart(2,'0')}h</div>`;
+    for(const d of DAYS){
+      const busyVal = currentRoom.busy[d.key]?.[h];
+      const isBusy = Object.prototype.hasOwnProperty.call(currentRoom.busy[d.key] || {}, h);
+      if(isBusy){
+        const mod = (currentRoom.mods?.[d.key] || {})[h];
+        const modClass = mod ? ` mod-${mod}` : '';
+        const status = mod ? MODS[mod].label : (busyVal ? 'em atendimento' : 'indisponível');
+        html += `<div class="cell busy${modClass}" onclick="onCellClick(null,'${d.key}',${h})" title="Clique para editar">
+          <span class="name">${busyVal ?? 'Ocupado'}</span>
+          <span class="status">${status}</span>
+        </div>`;
+      } else {
+        const key = `${currentRoom.id}|${d.key}|${h}`;
+        const sel = selection.has(key);
+        html += `<div class="cell free ${sel?'selected':''}" onclick="onCellClick('${key}','${d.key}',${h})" role="button" tabindex="0">
+          <span class="status">${sel ? 'Selecionado' : 'Disponível'}</span>
+        </div>`;
+      }
+    }
+  }
+  g.innerHTML = html;
+}
+
+/* ============ SELEÇÃO ============ */
+function toggle(key){
+  if(selection.has(key)){
+    selection.delete(key);
+  } else {
+    const [roomId, dayKey, hour] = key.split('|');
+    selection.set(key, {roomId, dayKey, hour: +hour});
+  }
+  renderGrid();
+  renderBar();
+}
+
+function removeKey(key){ toggle(key); }
+
+function clearSelection(){
+  selection.clear();
+  renderGrid();
+  renderBar();
+}
+
+function renderBar(){
+  const bar = document.getElementById('actionBar');
+  bar.classList.toggle('show', selection.size > 0);
+  document.getElementById('selCount').textContent =
+    `${selection.size} horário(s) selecionado(s)`;
+
+  const items = [...selection.values()].sort((a,b) =>
+    ROOMS.findIndex(r=>r.id===a.roomId) - ROOMS.findIndex(r=>r.id===b.roomId) ||
+    DAYS.findIndex(d=>d.key===a.dayKey) - DAYS.findIndex(d=>d.key===b.dayKey) ||
+    a.hour - b.hour);
+
+  document.getElementById('chips').innerHTML = items.map(it => {
+    const room = ROOMS.find(r=>r.id===it.roomId).name.replace('Consultório ','C');
+    const day = DAYS.find(d=>d.key===it.dayKey).label.slice(0,3);
+    const key = `${it.roomId}|${it.dayKey}|${it.hour}`;
+    return `<span class="chip"><b>${room}</b> ${day} ${it.hour}h <span class="x" onclick="removeKey('${key}')">✕</span></span>`;
+  }).join('');
+}
+
+/* ============ WHATSAPP ============ */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function sendWhatsApp(){
+  if(selection.size === 0){ toast('Selecione ao menos um horário disponível'); return; }
+  const tipo = document.querySelector('input[name="tipo"]:checked');
+  if(!tipo){ toast('Escolha o tipo: Fixo, Avulso ou Reposição'); return; }
+
+  const items = [...selection.values()].sort((a,b) =>
+    ROOMS.findIndex(r=>r.id===a.roomId) - ROOMS.findIndex(r=>r.id===b.roomId) ||
+    DAYS.findIndex(d=>d.key===a.dayKey) - DAYS.findIndex(d=>d.key===b.dayKey) ||
+    a.hour - b.hour);
+
+  // agrupa por consultório e dia
+  const lines = [];
+  let lastRoom = null, lastDay = null;
+  for(const it of items){
+    const roomName = ROOMS.find(r=>r.id===it.roomId).name;
+    const dayName = DAYS.find(d=>d.key===it.dayKey).label;
+    if(it.roomId !== lastRoom || it.dayKey !== lastDay){
+      lines.push(`• ${roomName} — ${dayName}: ${it.hour}h`);
+      lastRoom = it.roomId; lastDay = it.dayKey;
+    } else {
+      lines[lines.length-1] += `, ${it.hour}h`;
+    }
+  }
+
+  const msg =
+`Olá! Gostaria de solicitar horário(s) para sublocação no(a) ${SPACE}.
+
+📍 ${ADDRESS}
+
+🏥 Consultório e horário(s):
+${lines.join('\n')}
+
+🔖 Tipo: ${tipo.value}
+
+Podemos confirmar a disponibilidade? Obrigado(a)!`;
+
+  const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+/* ============ INIT ============ */
+loadStored();
+renderRoomTabs();
+renderGrid();
+renderBar();
+</script>
+</body>
+</html>
